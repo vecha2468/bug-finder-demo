@@ -29,7 +29,10 @@ python3 main.py
 python3 -m unittest -v
 ```
 
-The test suite has one intentional failure. An automatic bug finder should use
+`main.py` now exercises the exact `$100` boundary through the full nested call
+chain. It runs to completion but reports the wrong total for that order because
+the bug is a logic error, not a crash. The test suite has one intentional failure.
+An automatic bug finder should use
 the failing assertion and trace the call graph back through
 `calculate_total` to `choose_discount_rate`. The expected fix is:
 
