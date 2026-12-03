@@ -1,34 +1,41 @@
-# Automatic bug-finder demo
+# Layered automatic bug-finder benchmark
 
-This is a tiny Python repository designed to reproduce and detect one bug.
+This repository is a deliberately small Python system for testing an automatic
+bug finder. It has a multi-file call chain rather than putting the defect next
+to the entry point.
 
-## Structure
+## Call chain
 
-- `buggy_utils.py` contains `calculate_average`, with an intentional missing
-  empty-input check.
-- `main.py` imports and calls that function with an empty list.
-- `test_buggy_utils.py` contains a passing case and a failing case.
+```text
+main.main
+  -> report_pipeline.run_report
+    -> order_data.load_orders
+      -> order_data.normalize_order / validate_order
+    -> report_pipeline.summarize_orders
+      -> pricing.calculate_total
+        -> pricing.calculate_subtotal
+        -> pricing.choose_discount_rate  <-- intentional bug
+    -> report_pipeline.format_report
+```
 
-## Reproduce the runtime error
+There are 10 functions across four application files. The intentional defect is
+in `pricing.choose_discount_rate`: a subtotal of exactly `$100` incorrectly
+misses the 10% discount tier because the comparison uses `>` instead of `>=`.
+
+## Run it
 
 ```bash
 python3 main.py
-```
-
-The program raises:
-
-```text
-ZeroDivisionError: division by zero
-```
-
-## Reproduce the failing test
-
-```bash
 python3 -m unittest -v
 ```
 
-An automatic bug finder can use the traceback and failing test to identify
-that `calculate_average` divides by `len(values)` without handling an empty
-list. A likely fix is to decide on an empty-input policy, such as returning
-`0` or raising a clearer `ValueError`.
+The test suite has one intentional failure. An automatic bug finder should use
+the failing assertion and trace the call graph back through
+`calculate_total` to `choose_discount_rate`. The expected fix is:
 
+```python
+if subtotal >= 100:
+```
+
+The other tests provide a regression check and show that the full pipeline is
+otherwise working.

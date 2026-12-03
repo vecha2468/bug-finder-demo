@@ -1,14 +1,15 @@
-"""Entry point that reproduces the bug in buggy_utils.py."""
+"""Command-line entry point for the layered order-report demo."""
 
-from buggy_utils import calculate_average
+from report_pipeline import run_report
 
 
 def main() -> None:
-    scores: list[float] = []
-    average = calculate_average(scores)
-    print(f"Average score: {average}")
+    orders = [
+        {"id": "A-100", "items": [("keyboard", 2, 60.0), ("mouse", 1, 20.0)]},
+        {"id": "B-200", "items": [("monitor", 1, 120.0)]},
+    ]
+    print(run_report(orders))
 
 
 if __name__ == "__main__":
     main()
-
