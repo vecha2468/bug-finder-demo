@@ -18,5 +18,5 @@ def calculate_total(order: dict, tax_rate: float = 0.08) -> float:
     discount_rate = choose_discount_rate(subtotal)
     discounted_subtotal = subtotal * (1 - discount_rate)
     # Intentional bug: express orders do not always carry this optional field.
-    shipping_fee = order["shipping_fee"] if order.get("shipping") == "express" else 0.0
+    shipping_fee = order.get("shipping_fee", 0.0) if order.get("shipping") == "express" else 0.0
     return round(discounted_subtotal * (1 + tax_rate) + shipping_fee, 2)
