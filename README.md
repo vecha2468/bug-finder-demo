@@ -14,13 +14,15 @@ main.main
     -> report_pipeline.summarize_orders
       -> pricing.calculate_total
         -> pricing.calculate_subtotal
-        -> pricing.choose_discount_rate  <-- intentional bug
+        -> pricing.choose_discount_rate
+        -> pricing.calculate_total  <-- intentional bug: missing shipping_fee
     -> report_pipeline.format_report
 ```
 
 There are 10 functions across four application files. The intentional defect is
-in `pricing.choose_discount_rate`: a subtotal of exactly `$100` incorrectly
-misses the 10% discount tier because the comparison uses `>` instead of `>=`.
+in `pricing.calculate_total`: an express order is allowed through validation,
+but the function directly indexes the optional `shipping_fee` field. The sample
+express order omits that field, so the nested call chain raises `KeyError`.
 
 ## Run it
 
@@ -29,15 +31,13 @@ python3 main.py
 python3 -m unittest -v
 ```
 
-`main.py` now exercises the exact `$100` boundary through the full nested call
-chain. It runs to completion but reports the wrong total for that order because
-the bug is a logic error, not a crash. The test suite has one intentional failure.
-An automatic bug finder should use
-the failing assertion and trace the call graph back through
-`calculate_total` to `choose_discount_rate`. The expected fix is:
+`main.py` exercises the express-order path through the full nested call chain
+and fails with a `KeyError: 'shipping_fee'`. An automatic bug finder should use
+the traceback to locate `calculate_total`. The expected fix is to define a
+default shipping fee or validate the field before indexing it, for example:
 
 ```python
-if subtotal >= 100:
+shipping_fee = order.get("shipping_fee", 0.0)
 ```
 
 The other tests provide a regression check and show that the full pipeline is

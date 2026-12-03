@@ -8,6 +8,7 @@ def load_orders(raw_orders: list[dict]) -> list[dict]:
 def normalize_order(order: dict) -> dict:
     return {
         "id": str(order["id"]).strip().upper(),
+        "shipping": order.get("shipping", "standard"),
         "items": [
             {"name": name, "quantity": int(quantity), "price": float(price)}
             for name, quantity, price in order["items"]
